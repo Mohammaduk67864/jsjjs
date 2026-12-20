@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Landing System & Redirect Engine v1.0</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(17, 24, 39, 0.78);
+      --panel-strong: rgba(15, 23, 42, 0.92);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --success: #10b981;
+      --success-hover: #059669;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --glass-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.22), transparent 35%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.16), transparent 30%),
+        radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.15), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 14px;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--glass-shadow);
+    }
+
+    /* Header */
+    .topbar {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(168, 85, 247, 0.35));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand-info h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      vertical-align: middle;
+    }
+
+    .brand-info p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+    .btn:hover { background: rgba(51, 65, 85, 0.95); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #7c3aed); border-color: rgba(167, 139, 250, 0.45); }
+    .btn-primary:hover { background: linear-gradient(135deg, #4f46e5, #6d28d9); }
+    .btn-success { background: linear-gradient(135deg, #10b981, #059669); border-color: rgba(110, 231, 183, 0.4); }
+    .btn-success:hover { background: linear-gradient(135deg, #059669, #047857); }
+    .btn-danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.3); }
+    .btn-warning { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .btn-full { width: 100%; }
+
+    /* Stepper */
+    .stepper {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px;
+      scrollbar-width: none;
+    }
+    .stepper::-webkit-scrollbar { display: none; }
+
+    .step-pill {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .step-pill span.num {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.18);
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+    }
+    .step-pill.active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(124, 58, 237, 0.3));
+      border-color: rgba(129, 140, 248, 0.75);
+      color: #fff;
+    }
+    .step-pill.active span.num {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Main Card */
+    .card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .step-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .step-badge-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .step-header h2 { font-size: 1.15rem; font-weight: 700; }
+    .step-header p { font-size: 0.82rem; color: var(--muted); }
+
+    .step-counter {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Form Controls */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+    .hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="url"],
+    input[type="number"],
+    textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input:focus, textarea:focus {
+      border-color: #818cf8;
+    }
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    /* Image Replace Cards */
+    .img-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .img-item {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .img-preview-box {
+      width: 100%;
+      height: 140px;
+      border-radius: 10px;
+      background: #020617;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .img-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Code Box */
+    .code-box {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      max-height: 280px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Export Box */
+    .ready-box {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ready-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .check-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+
+    /* Footer Navigation */
+    .step-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    /* Step Visibility */
+    .step-panel { display: none; flex-direction: column; gap: 14px; }
+    .step-panel.active { display: flex; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-content {
+      width: 100%;
+      max-width: 900px;
+      height: 84vh;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-body {
+      flex: 1;
+      background: #fff;
+    }
+    .modal-body iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="glass topbar">
+      <div class="brand-row">
+        <div class="brand-icon">⚡</div>
+        <div class="brand-info">
+          <h1>Landing System & Redirect Engine v1.0 <span class="badge">CLIENT-SIDE</span></h1>
+          <p>Local Draft / Export <code>index.html</code> for GitHub Pages • External CDN Images</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-warning" id="btnAuthStatus">Guest Mode</button>
+        <button type="button" class="btn" id="btnLivePreview">👁 Live Preview</button>
+        <button type="button" class="btn btn-success" id="btnTopExport">⬇ Export index.html</button>
+      </div>
+    </header>
+
+    <!-- 8-Step Navigation Strip -->
+    <nav class="glass stepper" id="stepper"></nav>
+
+    <!-- Main Card -->
+    <main class="glass card">
+      <div class="step-header">
+        <div class="step-title-wrap">
+          <div class="step-badge-num" id="stepNumBadge">1</div>
+          <div>
+            <h2 id="stepTitle">Login Page</h2>
+            <p id="stepSubtitle">Sign in or continue in Guest Mode.</p>
+          </div>
+        </div>
+        <div class="step-counter" id="stepCounter">Step 1 / 8</div>
+      </div>
+
+      <!-- Step 1: Login -->
+      <section class="step-panel active" data-step="1">
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="loginEmail">Email Address</label>
+            <input type="email" id="loginEmail" placeholder="admin@xgirl.rent" value="admin@xgirl.rent" />
+          </div>
+          <div class="form-group">
+            <label for="loginPass">Password</label>
+            <input type="password" id="loginPass" placeholder="123456" value="123456" />
+          </div>
+        </div>
+        <div class="hint">Demo credentials: <code>admin@xgirl.rent</code> / <code>123456</code> (Stored locally in browser).</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btnLogin">Sign In</button>
+          <button type="button" class="btn" id="btnGuest">Continue as Guest</button>
+        </div>
+      </section>
+
+      <!-- Step 2: Upload / Paste HTML -->
+      <section class="step-panel" data-step="2">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input type="file" id="htmlFileInput" accept=".html,.htm" style="max-width:260px;" />
+          <button type="button" class="btn" id="btnLoadSample">Load Sample HTML</button>
+        </div>
+        <div class="form-group">
+          <label for="rawHtmlInput">Paste HTML Code</label>
+          <textarea id="rawHtmlInput" placeholder="Paste your landing page HTML code here..."></textarea>
+          <div class="hint">All <code>&lt;img src="..."&gt;</code> tags will be detected automatically in Step 4.</div>
+        </div>
+      </section>
+
+      <!-- Step 3: Title & Description -->
+      <section class="step-panel" data-step="3">
+        <div class="form-group">
+          <label for="metaTitle">Page Title (<code>&lt;title&gt;</code> &amp; <code>og:title</code>)</label>
+          <input type="text" id="metaTitle" placeholder="Enter Landing Page Title..." />
+        </div>
+        <div class="form-group">
+          <label for="metaDesc">Meta Description (<code>og:description</code>)</label>
+          <textarea id="metaDesc" style="min-height:100px; font-family:inherit;" placeholder="Enter Landing Page Description..."></textarea>
+        </div>
+      </section>
+
+      <!-- Step 4: Image Replace -->
+      <section class="step-panel" data-step="4">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <p class="hint">Replace any image using external CDN URLs. Nothing is uploaded to your server.</p>
+          <button type="button" class="btn" id="btnRescanImages">🔄 Rescan Images</button>
+        </div>
+        <div id="imageListContainer" class="img-list"></div>
+      </section>
+
+      <!-- Step 5: Redirect Engine v1.0 -->
+      <section class="step-panel" data-step="5">
+        <div class="toggle-row">
+          <div>
+            <strong>Enable Redirect Engine v1.0</strong>
+            <div class="hint">Injects Fisher-Yates shuffle + delayed redirect into exported HTML.</div>
+          </div>
+          <input type="checkbox" id="redirEnabled" checked style="width:20px; height:20px;" />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <strong>Desktop / PC Only Detection (Windows / macOS)</strong>
+            <div class="hint">Routes non-PC or unmatched devices cleanly to fallback URL if needed.</div>
+          </div>
+          <input type="checkbox" id="redirDesktopOnly" checked style="width:20px; height:20px;" />
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="redirDelay">Redirect Delay (milliseconds)</label>
+            <input type="number" id="redirDelay" value="1000" min="0" step="100" />
+            <div class="hint">Default: 1000ms (1 second).</div>
+          </div>
+          <div class="form-group">
+            <label for="redirFallback">Fallback / PC Redirect URL</label>
+            <input type="url" id="redirFallback" value="https://www.carrefour.com/" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="redirLinks">Target Redirect Links (one URL per line)</label>
+          <textarea id="redirLinks" style="min-height:110px;">https://xexo.live/KWobJ
+https://xexo.live/PWwuT</textarea>
+        </div>
+        <div class="form-group">
+          <label>Injected Redirect Script Preview</label>
+          <pre class="code-box" id="redirPreviewBox"></pre>
+        </div>
+      </section>
+
+      <!-- Step 6: Preview Image (OG) -->
+      <section class="step-panel" data-step="6">
+        <div class="form-group">
+          <label for="ogImageUrl">Social Preview Image URL (<code>og:image</code>)</label>
+          <input type="url" id="ogImageUrl" placeholder="https://your-cdn.com/preview.jpg" />
+        </div>
+        <div class="img-preview-box" style="height:200px;" id="ogPreviewContainer">
+          <span class="hint">No OG preview image set</span>
+        </div>
+        <div>
+          <button type="button" class="btn btn-danger" id="btnRemoveOg">🗑 Remove Preview Image</button>
+        </div>
+      </section>
+
+      <!-- Step 7: Publish Landing Page -->
+      <section class="step-panel" data-step="7">
+        <div class="checklist" id="publishChecklist"></div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btnSaveDraft">💾 Save Draft Locally</button>
+          <button type="button" class="btn btn-success" id="btnGoExport">🚀 Ready → Go to Live / Export</button>
+          <button type="button" class="btn btn-danger" id="btnResetDraft">🗑 Delete Draft</button>
+        </div>
+      </section>
+
+      <!-- Step 8: Live / Export -->
+      <section class="step-panel" data-step="8">
+        <div class="ready-box">
+          <div class="ready-head">
+            <div class="check-circle">✓</div>
+            <div>
+              <h3 style="font-size:1rem;">Standalone <code>index.html</code> Ready</h3>
+              <p class="hint">Upload the exported <code>index.html</code> to GitHub Pages or your web host.</p>
+            </div>
+          </div>
+          <input type="text" id="exportBlobUrl" readonly value="Generated locally — download index.html to deploy" />
+          <button type="button" class="btn btn-primary btn-full" id="btnCopyLink">Copy Link</button>
+          <button type="button" class="btn btn-success btn-full" id="btnDownloadHtml">Download index.html</button>
+        </div>
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label>Generated Standalone HTML Source</label>
+            <button type="button" class="btn" id="btnCopyHtml" style="padding:5px 10px; font-size:0.76rem;">Copy HTML</button>
+          </div>
+          <pre class="code-box" id="finalCodeBox"></pre>
+        </div>
+      </section>
+
+      <!-- Bottom Navigation -->
+      <footer class="step-footer">
+        <button type="button" class="btn" id="btnPrev">← Back</button>
+        <button type="button" class="btn btn-primary" id="btnNext">Next →</button>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Live Preview Modal -->
+  <div class="modal-backdrop" id="previewModal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <strong>Live Preview (Redirect paused inside preview)</strong>
+        <button type="button" class="btn btn-danger" id="btnCloseModal" style="padding:5px 10px;">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <iframe id="previewFrame" sandbox="allow-same-origin"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'landing_system_v1_draft';
+      const STEPS = [
+        { num: 1, label: 'Login', title: 'Login Page', sub: 'Sign in or continue in Guest Mode.' },
+        { num: 2, label: 'HTML Code', title: 'Upload HTML File', sub: 'Upload .html file or paste code.' },
+        { num: 3, label: 'Title & Desc', title: 'Add Title & Description', sub: 'Configure <title> and OG meta tags.' },
+        { num: 4, label: 'Images', title: 'Image Replace', sub: 'Replace images via external CDN URLs.' },
+        { num: 5, label: 'Redirect', title: 'Redirect Engine v1.0', sub: 'Fisher-Yates shuffle, PC check, 1000ms delay.' },
+        { num: 6, label: 'OG Image', title: 'Upload Preview Image', sub: 'Set social crawler og:image URL.' },
+        { num: 7, label: 'Publish', title: 'Publish Landing Page', sub: 'Verify checklist and save draft.' },
+        { num: 8, label: 'Live / Export', title: 'Live / Export', sub: 'Copy link or download standalone index.html.' }
+      ];
+
+      const SAMPLE_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exclusive Gallery</title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; text-align: center; padding: 24px; }
+    .card { max-width: 600px; margin: 0 auto; background: #1e293b; border-radius: 16px; padding: 20px; }
+    img { max-width: 100%; border-radius: 12px; margin: 10px 0; }
+    .cta { display: inline-block; margin-top: 12px; padding: 12px 24px; background: #6366f1; color: #fff; text-decoration: none; border-radius: 10px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Welcome to the Page</h1>
+    <img src="https://placehold.co/600x350/1e293b/e2e8f0?text=Hero+Banner" alt="Hero Banner" />
+    <img src="https://placehold.co/400x250/334155/e2e8f0?text=Card+Asset+2" alt="Secondary Asset" />
+    <p><a class="cta" href="#continue">Continue</a></p>
+  </div>
+</body>
+</html>`;
+
+      let state = {
+        step: 1,
+        user: 'Guest Mode',
+        html: SAMPLE_HTML,
+        title: 'Exclusive Landing Page',
+        desc: 'Fast, responsive standalone landing page ready for GitHub Pages.',
+        imageMap: {},
+        redirEnabled: true,
+        redirDesktopOnly: true,
+        redirDelay: 1000,
+        redirFallback: 'https://www.carrefour.com/',
+        redirLinks: 'https://xexo.live/KWobJ\nhttps://xexo.live/PWwuT',
+        ogImage: ''
+      };
+
+      const el = (id) => document.getElementById(id);
+      let currentBlobUrl = '';
+
+      function toast(msg) {
+        const t = el('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+      }
+
+      function loadDraft() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = Object.assign({}, state, parsed);
+          }
+        } catch (e) {}
+      }
+
+      function saveDraft(silent) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (!silent) toast('Draft saved locally!');
+        } catch (e) {
+          if (!silent) toast('Could not save draft.');
+        }
+      }
+
+      function syncInputsFromState() {
+        el('btnAuthStatus').textContent = state.user;
+        el('rawHtmlInput').value = state.html;
+        el('metaTitle').value = state.title;
+        el('metaDesc').value = state.desc;
+        el('redirEnabled').checked = !!state.redirEnabled;
+        el('redirDesktopOnly').checked = !!state.redirDesktopOnly;
+        el('redirDelay').value = state.redirDelay;
+        el('redirFallback').value = state.redirFallback;
+        el('redirLinks').value = state.redirLinks;
+        el('ogImageUrl').value = state.ogImage;
+        renderOgPreview();
+      }
+
+      function syncStateFromInputs() {
+        state.html = el('rawHtmlInput').value;
+        state.title = el('metaTitle').value.trim();
+        state.desc = el('metaDesc').value.trim();
+        state.redirEnabled = el('redirEnabled').checked;
+        state.redirDesktopOnly = el('redirDesktopOnly').checked;
+        state.redirDelay = Math.max(0, parseInt(el('redirDelay').value, 10) || 1000);
+        state.redirFallback = el('redirFallback').value.trim() || 'https://www.carrefour.com/';
+        state.redirLinks = el('redirLinks').value;
+        state.ogImage = el('ogImageUrl').value.trim();
+      }
+
+      function buildRedirectScript() {
+        if (!state.redirEnabled) return '';
+        const links = state.redirLinks
+          .split(/\r?\n/)
+          .map(s => s.trim())
+          .filter(Boolean);
+        const delay = Math.max(0, parseInt(state.redirDelay, 10) || 1000);
+        const desktopOnly = !!state.redirDesktopOnly;
+        const fallbackUrl = state.redirFallback || 'https://www.carrefour.com/';
+
+        return `<script>
+(function () {
+  var REDIRECT_LINKS = ${JSON.stringify(links)};
+  var DELAY_MS = ${delay};
+  var DESKTOP_ONLY = ${desktopOnly};
+  var FALLBACK_URL = ${JSON.stringify(fallbackUrl)};
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+
+  window.__updateLinks = function (newLinks) {
+    if (Array.isArray(newLinks) && newLinks.length > 0) {
+      REDIRECT_LINKS = newLinks.slice();
+    }
+  };
+
+  var ua = navigator.userAgent || '';
+  var isDesktop = /Windows NT|Macintosh|Mac OS X/i.test(ua);
+
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (DESKTOP_ONLY && isDesktop) {
+        window.location.href = FALLBACK_URL;
+        return;
+      }
+      if (REDIRECT_LINKS.length > 0) {
+        var pool = shuffle(REDIRECT_LINKS);
+        window.location.href = pool[0];
+      }
+    }, DELAY_MS);
+  });
+})();
+<\/script>`;
+      }
+
+      function generateFinalHtml(forPreview) {
+        syncStateFromInputs();
+        let html = state.html || '<div><h1>Empty Page</h1></div>';
+
+        // Wrap if snippet lacks <html>
+        if (!/<html[\s>]/i.test(html)) {
+          html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(state.title || 'Landing Page')}</title>
+</head>
+<body>
+${html}
+</body>
+</html>`;
+        }
+
+        // Replace images
+        Object.keys(state.imageMap).forEach(orig => {
+          const replacement = state.imageMap[orig];
+          if (replacement && orig !== replacement) {
+            html = html.split(orig).join(replacement);
+          }
+        });
+
+        // Inject Title & Meta Tags cleanly
+        const metaBlock = [
+          state.title ? `<meta property="og:title" content="${escapeAttr(state.title)}" />` : '',
+          state.desc ? `<meta name="description" content="${escapeAttr(state.desc)}" />` : '',
+          state.desc ? `<meta property="og:description" content="${escapeAttr(state.desc)}" />` : '',
+          state.ogImage ? `<meta property="og:image" content="${escapeAttr(state.ogImage)}" />` : ''
+        ].filter(Boolean).join('\n  ');
+
+        if (state.title && /<title>[\s\S]*?<\/title>/i.test(html)) {
+          html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(state.title)}</title>`);
+        }
+
+        if (metaBlock && /<\/head>/i.test(html)) {
+          html = html.replace(/<\/head>/i, `  ${metaBlock}\n</head>`);
+        }
+
+        // Inject Redirect Engine script (skip inside live preview)
+        if (!forPreview && state.redirEnabled) {
+          const script = buildRedirectScript();
+          if (/<\/body>/i.test(html)) {
+            html = html.replace(/<\/body>/i, `${script}\n</body>`);
+          } else {
+            html += '\n' + script;
+          }
+        }
+
+        return html;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+      function escapeAttr(str) {
+        return escapeHtml(str).replace(/"/g, '&quot;');
+      }
+
+      function scanImages() {
+        syncStateFromInputs();
+        const container = el('imageListContainer');
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(state.html || '', 'text/html');
+        const imgs = Array.from(doc.querySelectorAll('img'));
+        const uniqueSrcs = [...new Set(imgs.map(i => i.getAttribute('src')).filter(Boolean))];
+
+        container.innerHTML = '';
+        if (uniqueSrcs.length === 0) {
+          container.innerHTML = '<div class="hint">No &lt;img&gt; tags found in your HTML code.</div>';
+          return;
+        }
+
+        uniqueSrcs.forEach((src, idx) => {
+          const currentVal = state.imageMap[src] || src;
+          const item = document.createElement('div');
+          item.className = 'img-item';
+          item.innerHTML = `
+            <div class="img-preview-box"><img src="${escapeAttr(currentVal)}" alt="Image ${idx + 1}" /></div>
+            <div class="hint" style="word-break:break-all;">Original: ${escapeHtml(src)}</div>
+            <input type="url" data-orig="${escapeAttr(src)}" value="${escapeAttr(currentVal)}" placeholder="Enter New CDN Image URL..." />
+          `;
+          const input = item.querySelector('input');
+          const previewImg = item.querySelector('img');
+          input.addEventListener('input', () => {
+            const val = input.value.trim();
+            state.imageMap[src] = val || src;
+            previewImg.src = val || src;
+            saveDraft(true);
+          });
+          container.appendChild(item);
+        });
+      }
+
+      function renderOgPreview() {
+        const box = el('ogPreviewContainer');
+        if (state.ogImage) {
+          box.innerHTML = `<img src="${escapeAttr(state.ogImage)}" alt="OG Preview" />`;
+        } else {
+          box.innerHTML = '<span class="hint">No OG preview image set</span>';
+        }
+      }
+
+      function renderChecklist() {
+        const linksCount = state.redirLinks.split(/\r?\n/).map(s => s.trim()).filter(Boolean).length;
+        const checks = [
+          { label: 'HTML Code Present', ok: (state.html || '').trim().length > 10 },
+          { label: 'Title Configured', ok: !!state.title },
+          { label: 'Redirect Engine Ready', ok: !state.redirEnabled || linksCount > 0 },
+          { label: 'OG Preview Image', ok: !!state.ogImage, optional: true }
+        ];
+        el('publishChecklist').innerHTML = checks.map(c => `
+          <div class="check-row">
+            <span>${c.label} ${c.optional ? '<small style="color:var(--muted)">(Optional)</small>' : ''}</span>
+            <strong style="color:${c.ok ? '#34d399' : '#f59e0b'}">${c.ok ? '✓ Ready' : 'Pending'}</strong>
+          </div>
+        `).join('');
+      }
+
+      function renderExport() {
+        const finalHtml = generateFinalHtml(false);
+        el('finalCodeBox').textContent = finalHtml;
+        if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+        const blob = new Blob([finalHtml], { type: 'text/html' });
+        currentBlobUrl = URL.createObjectURL(blob);
+        el('exportBlobUrl').value = currentBlobUrl;
+      }
+
+      function renderStepper() {
+        el('stepper').innerHTML = STEPS.map(s => `
+          <button type="button" class="step-pill ${state.step === s.num ? 'active' : ''}" data-go="${s.num}">
+            <span class="num">${s.num}</span> ${s.label}
+          </button>
+        `).join('');
+        el('stepper').querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => goToStep(parseInt(btn.dataset.go, 10)));
+        });
+      }
+
+      function goToStep(stepNum) {
+        syncStateFromInputs();
+        state.step = Math.min(8, Math.max(1, stepNum));
+        const meta = STEPS[state.step - 1];
+        el('stepNumBadge').textContent = meta.num;
+        el('stepTitle').textContent = meta.title;
+        el('stepSubtitle').textContent = meta.sub;
+        el('stepCounter').textContent = `Step ${meta.num} / 8`;
+
+        document.querySelectorAll('.step-panel').forEach(p => {
+          p.classList.toggle('active', parseInt(p.dataset.step, 10) === state.step);
+        });
+
+        el('btnPrev').disabled = state.step === 1;
+        el('btnNext').style.display = state.step === 8 ? 'none' : 'inline-flex';
+
+        if (state.step === 4) scanImages();
+        if (state.step === 5) el('redirPreviewBox').textContent = buildRedirectScript() || '// Redirect Engine disabled';
+        if (state.step === 7) renderChecklist();
+        if (state.step === 8) renderExport();
+
+        renderStepper();
+        saveDraft(true);
+      }
+
+      function downloadIndexHtml() {
+        const finalHtml = generateFinalHtml(false);
+        const blob = new Blob([finalHtml], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'index.html';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        toast('Downloaded index.html!');
+      }
+
+      // Wire events
+      el('btnLogin').addEventListener('click', () => {
+        const email = el('loginEmail').value.trim();
+        const pass = el('loginPass').value.trim();
+        if (!email || !pass) { toast('Enter email & password.'); return; }
+        state.user = email;
+        el('btnAuthStatus').textContent = email;
+        toast('Signed in!');
+        goToStep(2);
+      });
+      el('btnGuest').addEventListener('click', () => {
+        state.user = 'Guest Mode';
+        el('btnAuthStatus').textContent = 'Guest Mode';
+        goToStep(2);
+      });
+      el('btnLoadSample').addEventListener('click', () => {
+        el('rawHtmlInput').value = SAMPLE_HTML;
+        state.html = SAMPLE_HTML;
+        state.imageMap = {};
+        toast('Sample HTML loaded!');
+      });
+      el('htmlFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          el('rawHtmlInput').value = reader.result;
+          state.html = reader.result;
+          state.imageMap = {};
+          toast('HTML file loaded!');
+        };
+        reader.readAsText(file);
+      });
+      el('btnRescanImages').addEventListener('click', scanImages);
+      ['redirEnabled', 'redirDesktopOnly', 'redirDelay', 'redirFallback', 'redirLinks'].forEach(id => {
+        el(id).addEventListener('input', () => {
+          syncStateFromInputs();
+          el('redirPreviewBox').textContent = buildRedirectScript() || '// Redirect Engine disabled';
+          saveDraft(true);
+        });
+      });
+      el('ogImageUrl').addEventListener('input', () => {
+        state.ogImage = el('ogImageUrl').value.trim();
+        renderOgPreview();
+        saveDraft(true);
+      });
+      el('btnRemoveOg').addEventListener('click', () => {
+        state.ogImage = '';
+        el('ogImageUrl').value = '';
+        renderOgPreview();
+        toast('Preview image removed.');
+      });
+      el('btnSaveDraft').addEventListener('click', () => { syncStateFromInputs(); saveDraft(false); });
+      el('btnGoExport').addEventListener('click', () => goToStep(8));
+      el('btnResetDraft').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        toast('Draft deleted.');
+        location.reload();
+      });
+      el('btnPrev').addEventListener('click', () => goToStep(state.step - 1));
+      el('btnNext').addEventListener('click', () => goToStep(state.step + 1));
+      el('btnTopExport').addEventListener('click', downloadIndexHtml);
+      el('btnDownloadHtml').addEventListener('click', downloadIndexHtml);
+      el('btnCopyHtml').addEventListener('click', () => {
+        navigator.clipboard.writeText(generateFinalHtml(false)).then(() => toast('HTML copied!'));
+      });
+      el('btnCopyLink').addEventListener('click', () => {
+        navigator.clipboard.writeText(el('exportBlobUrl').value).then(() => toast('Preview URL copied!'));
+      });
+      el('btnLivePreview').addEventListener('click', () => {
+        el('previewFrame').srcdoc = generateFinalHtml(true);
+        el('previewModal').classList.add('open');
+      });
+      el('btnCloseModal').addEventListener('click', () => {
+        el('previewModal').classList.remove('open');
+        el('previewFrame').srcdoc = '';
+      });
+
+      // Init
+      loadDraft();
+      syncInputsFromState();
+      goToStep(state.step || 1);
+    })();
+  </script>
+</body>
+</html>
